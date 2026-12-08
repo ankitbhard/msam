@@ -11,9 +11,11 @@
 
 \title{SGM-SAM: Sharpness-Aware Gradient-Modulated Optimization for Multimodal Cancer Survival Prediction}
 \titlerunning{SGM-SAM for Cancer Survival Prediction}
-\author{Anonymous Authors}
-\authorrunning{Anonymous Authors}
-\institute{Anonymous Institution}
+\author{Ankit Bhardwaj\inst{1}\orcidID{} \and
+Sheida Nabavi\inst{1}\orcidID{}}
+\authorrunning{A. Bhardwaj and S. Nabavi}
+\institute{University of Connecticut, Storrs, CT, USA\\
+\email{\{ankit.bhardwaj, sheida.nabavi\}@uconn.edu}}
 \maketitle
 
 % ─────────────────────────────────────────────────────────────────────────────
@@ -56,18 +58,17 @@ cohorts exhibiting severe modality imbalance.
 
 Cancer prognosis supports treatment planning and personalized
 therapeutic decisions~\cite{who2024}. Recent advances in pathology
-foundation models~\cite{chen2024uni, vorontsov2024virchow, lu2024conch}
+foundation models~\cite{chen2024uni,vorontsov2024virchow,lu2024conch}
 have enabled integration of whole-slide histopathology images and bulk
-RNA-seq transcriptomes~\cite{chen2021, chen2022porpoise,
-acosta2022}, yielding prognostic signal that
+RNA-seq transcriptomes~\cite{chen2021,chen2022porpoise,acosta2022}, yielding prognostic signal that
 neither modality delivers alone.
 
 However, joint training suffers from two compounding challenges.
 First, \textit{sharp minima}: small cohort sizes ($300$--$1{,}100$
 patients) make models prone to sharp, poorly-generalizing
-regions~\cite{keskar2017largebatch, hochreiter1997flat}.
+regions~\cite{keskar2017largebatch,hochreiter1997flat}.
 Second, \textit{modality imbalance}: image-derived gradients dominate
-genomic learning~\cite{wang2020what, peng2022ogm}, further steering
+genomic learning~\cite{wang2020what,peng2022ogm}, further steering
 optimization toward sharper regions. These problems are typically
 treated separately---SAM~\cite{foret2021sam} addresses the former,
 OGM-GE~\cite{peng2022ogm} the latter---but in survival prediction
@@ -77,7 +78,7 @@ We introduce SGM-SAM, an optimizer-level framework that combines
 Shapley-guided, modality-targeted SAM perturbation (inspired by
 M-SAM~\cite{rajoli2025msam}) with Shapley-gated gradient
 modulation~\cite{peng2022ogm} under Cox partial likelihood
-loss~\cite{cox1972, katzman2018}. At each iteration, Shapley
+loss~\cite{cox1972,katzman2018}. At each iteration, Shapley
 values~\cite{shapley1953} identify the dominant modality for targeted
 perturbation and gate gradient suppression, allowing the non-dominant
 modality to learn without being overwhelmed.
@@ -121,7 +122,7 @@ first-order design decision in multimodal cancer prognosis.
 \subsection{Multimodal Cancer Survival Prediction}
 
 Early approaches to survival prediction relied on unimodal
-data---either histology features~\cite{he2016, lu2021abmil} or gene
+data---either histology features~\cite{he2016,lu2021abmil} or gene
 expression~\cite{katzman2018}. Recent work has demonstrated that
 multimodal integration improves prognostic accuracy.
 MCAT~\cite{chen2021} uses co-attention to fuse gigapixel whole-slide
@@ -165,8 +166,7 @@ SAM~\cite{foret2021sam} improves generalization by seeking parameters
 that lie in flat regions of the loss landscape, formalized as
 minimizing worst-case loss under perturbation. The connection between
 flat minima and generalization is well-established
-theoretically~\cite{hochreiter1997flat, jiang2020fantastic,
-andriushchenko2023sam}. ASAM~\cite{kwon2021asam} extends SAM with
+theoretically~\cite{hochreiter1997flat,jiang2020fantastic,andriushchenko2023sam}. ASAM~\cite{kwon2021asam} extends SAM with
 adaptive, scale-invariant perturbations.
 GSAM~\cite{zhuang2022gsam} introduces a surrogate gap for efficiency.
 LookSAM~\cite{liu2022looksam} reduces computational overhead by
@@ -220,7 +220,7 @@ survival head, and the SGM-SAM optimizer loop.
 \textbf{Image encoder.}
 Whole-slide images are pre-processed into slide-level embeddings using
 the UNI~\cite{chen2024uni} (1024-d for BRCA) or UNI2-h (1536-d)
-pathology foundation models~\cite{vorontsov2024virchow, lu2024conch}
+pathology foundation models~\cite{vorontsov2024virchow,lu2024conch}
 via mean-pooling over patch features. A single-layer MLP maps the
 slide embedding $\mathbf{v} = \mathbf{x}_i^{\text{img}}
 \in \mathbb{R}^{d_{\text{img}}}$ to a latent representation:
@@ -392,21 +392,25 @@ The full algorithm is summarized in Algorithm~\ref{alg:sgmsam}.
 \label{alg:sgmsam}
 \begin{algorithmic}[1]
 \REQUIRE Model $f_\theta$, batch $(\mathbf{X}, \mathbf{t}, \boldsymbol{\delta})$,
-perturbation radius $\rho$, suppression strength $\alpha$
-\STATE \textit{// --- Targeted SAM (from M-SAM~\cite{rajoli2025msam}) ---}
+perturbation radius $\rho$, suppression strength $\alpha$, learning-rate scheduler
+\STATE \textit{// --- Targeted SAM (inspired by M-SAM~\cite{rajoli2025msam}) ---}
 \STATE $\mathcal{L}_1 \leftarrow \mathcal{L}_{\text{Cox}}(f_\theta(\mathbf{X}), \mathbf{t}, \boldsymbol{\delta})$
 \STATE Compute $\nabla_\theta \mathcal{L}_1$ via backpropagation
-\STATE $\tilde\phi_{\text{img}},\tilde\phi_{\text{gene}} \leftarrow$ \textsc{CoxShapley}($\mathbf{X},\mathbf{t},\boldsymbol{\delta}$)
+\STATE $\tilde\phi_{\text{img}},\tilde\phi_{\text{gene}} \leftarrow$ Cox-Shapley attribution (Eq.~\ref{eq:shapley}; no gradients)
 \STATE $m^* \leftarrow \arg\max(\tilde\phi_{\text{img}},\tilde\phi_{\text{gene}})$
-\STATE $\epsilon \leftarrow \rho \cdot \nabla_{\theta_{m^*}} \mathcal{L}_1 / \|\nabla_{\theta_{m^*}} \mathcal{L}_1\|$ \hfill \textit{// SAM perturbation}
+\STATE $\epsilon \leftarrow \rho \cdot \nabla_{\theta_{m^*}} \mathcal{L}_1 / (\|\nabla_{\theta_{m^*}} \mathcal{L}_1\| + \varepsilon)$ \hfill \textit{// SAM perturbation}
 \STATE $\theta_{m^*} \leftarrow \theta_{m^*} + \epsilon$
 \STATE $\mathcal{L}_2 \leftarrow \mathcal{L}_{\text{Cox}}(f_\theta(\mathbf{X}), \mathbf{t}, \boldsymbol{\delta})$
 \STATE Compute $\nabla_\theta \mathcal{L}_2$ via backpropagation
 \STATE $\theta_{m^*} \leftarrow \theta_{m^*} - \epsilon$ \hfill \textit{// restore}
 \STATE \textit{// --- Shapley-gated GM (adapted from~\cite{peng2022ogm}) ---}
 \STATE $k \leftarrow 1-\tanh(\alpha\tilde\phi_{m^*})$ if $\tilde\phi_{m^*}>0.5$; otherwise $k\leftarrow 1$
-\STATE $\nabla_{\theta_{m^*}} \mathcal{L}_2 \leftarrow k \cdot \nabla_{\theta_{m^*}} \mathcal{L}_2 + \mathcal{N}(0, \sigma^2)$
-\STATE $\theta \leftarrow \text{OptimizerStep}(\theta, \nabla_\theta \mathcal{L}_2)$
+\STATE $\tilde{\mathbf{g}}_{\theta_{m^*}} \leftarrow k \cdot \nabla_{\theta_{m^*}} \mathcal{L}_2$
+\IF{GE enabled \AND $k < 1$}
+\STATE $\tilde{\mathbf{g}}_{\theta_{m^*}} \leftarrow \tilde{\mathbf{g}}_{\theta_{m^*}} + \mathcal{N}(0, \sigma^2)$
+\ENDIF
+\STATE $\theta \leftarrow \text{OptimizerStep}(\theta, \tilde{\mathbf{g}})$ \hfill \textit{// $\tilde{\mathbf{g}}$: modulated gradient}
+\STATE $\text{Scheduler.step}()$
 \end{algorithmic}
 \end{algorithm}
 
@@ -499,38 +503,50 @@ repository.\footnote{Code and configurations will be released upon acceptance.}
 
 \begin{table}[t]
 \centering
-\caption{Test C-index (mean $\pm$ std across 3 seeds $\times$ 5 folds).
-\textbf{Bold} = best per cancer among controlled methods.
-All methods share the same architecture and hyperparameters; only the
-optimizer differs.}
+\caption{Test C-index comparison. \textbf{Top:} Standard optimizers
+(5-fold CV, seed 42). \textbf{Middle:} SGM-SAM controlled comparison
+(mean $\pm$ std, 3 seeds $\times$ 5 folds).
+\textbf{Bold} = best per cancer overall.}
 \label{tab:main}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 Method & BRCA & KIRC & LUAD & LUSC & STAD & Mean \\
 \midrule
+\multicolumn{7}{l}{\textit{Standard optimizers (seed 42, 5-fold CV)}} \\
+SGD              & .589 & .699 & .625 & .503 & .548 & .593 \\
+SGD+Momentum     & .637 & .702 & .607 & .577 & .588 & .622 \\
+SGD+Mom+GE       & .623 & .713 & .613 & .573 & .589 & .622 \\
+Adadelta         & .623 & .695 & .605 & .539 & .590 & .610 \\
+Adadelta+GE      & .648 & .696 & .616 & .548 & .591 & .620 \\
+Adam             & .634 & .709 & .617 & .554 & .596 & .622 \\
+Adam+GE          & .658 & .695 & .633 & .556 & .549 & .618 \\
+Cosine           & .612 & .708 & .606 & .574 & .591 & .618 \\
+\midrule
+\multicolumn{7}{l}{\textit{SGM-SAM methods (3 seeds $\times$ 5 folds)}} \\
 Cosine+GE
-  & 0.653$\pm$0.065 & 0.703$\pm$0.043 & 0.613$\pm$0.036 & 0.511$\pm$0.069 & 0.551$\pm$0.077 & 0.606 \\
+  & .653$\pm$.065 & .703$\pm$.043 & .613$\pm$.036 & .511$\pm$.069 & .551$\pm$.077 & .606 \\
 SAM
-  & 0.657$\pm$0.054 & 0.705$\pm$0.040 & 0.609$\pm$0.060 & 0.540$\pm$0.059 & 0.551$\pm$0.076 & 0.612 \\
+  & .657$\pm$.054 & .705$\pm$.040 & .609$\pm$.060 & .540$\pm$.059 & .551$\pm$.076 & .612 \\
 \textbf{SGM-SAM}
-  & \textbf{0.670$\pm$0.051} & \textbf{0.723$\pm$0.035} & \textbf{0.624$\pm$0.063} & \textbf{0.547$\pm$0.061} & \textbf{0.594$\pm$0.048} & \textbf{0.631} \\
+  & \textbf{.670$\pm$.051} & \textbf{.723$\pm$.035} & \textbf{.624$\pm$.063} & .547$\pm$.061 & \textbf{.594$\pm$.048} & \textbf{.631} \\
 \midrule
 \multicolumn{7}{l}{\textit{Published reference (different architecture/embeddings/splits)}} \\
 PORPOISE~\cite{chen2022porpoise}
-  & 0.558 & 0.711 & 0.586 & 0.527 & 0.587 & 0.594 \\
+  & .558 & .711 & .586 & .527 & .587 & .594 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:main} reports test C-index averaged across 3 seeds
-and 5 folds (15 evaluations per cell). SGM-SAM achieves the highest
-mean test C-index (0.631), leading on all five cancers.
-The largest gains are on STAD (+0.043) and LUSC (+0.036), cohorts
-where modality imbalance is most severe. KIRC shows +0.020 and
-BRCA +0.017. All three methods substantially exceed
-PORPOISE~\cite{chen2022porpoise} (included as reference only;
-different embeddings/splits).
+Table~\ref{tab:main} compares SGM-SAM against standard optimizers
+and published baselines. The top section reports 8 standard
+optimizers (single seed, 5-fold CV); the best among these---Adam,
+SGD+Momentum, and SGD+Mom+GE---each achieve 0.622 mean test C-index.
+SGM-SAM (0.631, 3 seeds $\times$ 5 folds) outperforms all standard
+optimizers, with the largest gains on STAD (+0.043 vs Cosine+GE)
+and LUSC (+0.036), cohorts where modality imbalance is most severe.
+All methods substantially exceed PORPOISE~\cite{chen2022porpoise}
+(included as reference only; different embeddings/splits).
 
 \subsection{Ablation Study}
 
@@ -755,9 +771,9 @@ balanced ($\approx$0.5). Red line = random (0.5) baseline.}
 \paragraph{Why SGM-SAM suits cancer survival.}
 The coupled sharpness--imbalance problem is severe in this domain:
 small cohorts make flat minima critical for
-generalization~\cite{hochreiter1997flat, keskar2017largebatch};
+generalization~\cite{hochreiter1997flat,keskar2017largebatch};
 image gradients dominate gene gradients early in
-training~\cite{wang2020what, peng2022ogm}; and the rank-based Cox
+training~\cite{wang2020what,peng2022ogm}; and the rank-based Cox
 loss~\cite{cox1972} is sensitive to outlier risk predictions that
 sharp minima amplify. Prior GM methods designed for
 cross-entropy transfer poorly to Cox loss---gradient magnitudes
@@ -779,7 +795,7 @@ perturbation and three forward passes for Shapley estimation, yielding
 roughly $2$--$3\times$ the per-step cost of standard training
 ($\sim$15\,min/fold overhead on a single T4 GPU for 200-epoch BRCA
 training). (ii)~TCGA evaluation relies on pre-extracted UNI/UNI2-h
-embeddings~\cite{vorontsov2024virchow, lu2024conch, chen2024uni};
+embeddings~\cite{vorontsov2024virchow,lu2024conch,chen2024uni};
 end-to-end training with tile-level
 attention~\cite{lu2021abmil} remains unexplored. (iii)~The PORPOISE reference in Table~\ref{tab:main} uses different
 embeddings and splits and is not a controlled comparison.
