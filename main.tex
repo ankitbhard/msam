@@ -42,10 +42,11 @@ gains on cancers where baseline loss geometry and modality dominance
 compound, and remains competitive where these conditions are less
 acute---positioning it as a targeted optimizer for sharp,
 high-imbalance cohorts rather than a universal improvement. Ablation
-on held-out test data shows all three components---SAM perturbation,
-Shapley targeting, and gradient modulation---contribute to
-generalization, with the largest gains on cohorts exhibiting severe
-modality imbalance.
+on held-out test data shows each component---SAM perturbation,
+Shapley targeting, and gradient modulation---provides directional
+improvement, with the full combination significantly outperforming
+the baseline ($p<0.001$, $n\!=\!15$) and the largest gains on
+cohorts exhibiting severe modality imbalance.
 \end{abstract}
 \keywords{Multimodal survival \and SAM \and Gradient modulation}
 
@@ -84,9 +85,9 @@ modality to learn without being overwhelmed.
 We validate on five TCGA cohorts with stratified 5-fold
 cross-validation and three random seeds. SGM-SAM leads on all
 five cancers on held-out test data, with the largest gains on
-cohorts exhibiting severe modality imbalance. Ablation shows all
-three components---SAM, Shapley targeting, and gradient
-modulation---contribute to test-time generalization. This establishes optimizer choice as a
+cohorts exhibiting severe modality imbalance. Ablation shows each
+component provides directional improvement, with the full combination
+significantly outperforming the baseline. This establishes optimizer choice as a
 first-order design decision in multimodal cancer prognosis.
 
 \textbf{Contributions.}
@@ -105,7 +106,7 @@ first-order design decision in multimodal cancer prognosis.
     gains on all five cancers, the largest on STAD (+0.043).
 
     \item \textbf{Comprehensive empirical analysis.}
-    An extensive evaluation spanning $>$675 training runs
+    An extensive evaluation spanning 570 training runs
     across 6 optimizers, 5 cancer types, 3 random seeds, and
     5 cross-validation folds, complemented by a component ablation that systematically
     enables and disables gradient modulation, Shapley targeting,
@@ -234,7 +235,7 @@ BN denotes batch normalization, and $p\!=\!0.3$.
 
 \textbf{Gene encoder.}
 Bulk RNA-seq profiles from TCGA are normalized and reduced to the top
-$G$ most variable genes (up to 1{,}000 after variance filtering per
+$G$ most variable genes (up to 20{,}000 after variance filtering per
 cohort). A three-layer MLP encodes the gene
 expression vector $\mathbf{g} = \mathbf{x}_i^{\text{gene}}
 \in \mathbb{R}^{G}$:
@@ -424,7 +425,7 @@ This avoids end-to-end tile-level training and enables rapid
 experimentation across optimizer configurations, though it fixes the
 visual representation and precludes task-specific fine-tuning of the
 image encoder. Gene expression profiles undergo log1p transformation,
-selection of up to 1{,}000 variable genes, and standard scaling.
+selection of up to 20{,}000 variable genes, and standard scaling.
 Variance-based gene selection and standard scaling are fitted
 independently within each training fold, then applied to
 validation and test data without refitting, to prevent leakage.
@@ -479,8 +480,8 @@ All use lr=$10^{-3}$, weight decay=$10^{-4}$, batch size=32,
 $\rho=0.05$, $\alpha=0.5$, and 200 training epochs.
 To assess seed sensitivity, each configuration is repeated with
 three random seeds (42, 43, 44); we report the mean across seeds.
-In total, we train $>$675 models across all experiments
-(main comparison + ablation + hyperparameter sensitivity).
+In total, we train 570 models across all experiments
+(450 main/ablation + 120 hyperparameter sensitivity).
 All methods use identical architecture, data splits, and
 hyperparameters. All optimizers were trained as part of this work using
 the same codebase and training setup.
@@ -570,13 +571,16 @@ Rand+SAM+GM
 
 Key findings from the ablation:
 
-\textbf{All three components contribute on test.} SAM-based rows
+\textbf{Each component shows directional improvement.} SAM-based rows
 (SAM 0.612, Shapley+SAM 0.621, SGM-SAM 0.631) consistently
 outperform non-SAM rows (Cosine+GE 0.606, Shapley+GM 0.612).
 Adding Shapley targeting improves SAM by +0.009
 (Shapley+SAM vs.\ SAM), and adding GM improves a further
-+0.010 (SGM-SAM vs.\ Shapley+SAM). All three components
-contribute to test-time generalization.
++0.010 (SGM-SAM vs.\ Shapley+SAM). The full combination
+significantly outperforms the baseline ($p<0.001$,
+Table~\ref{tab:significance}), though the individual Shapley
+and GM increments do not independently reach significance
+at $\alpha\!=\!0.05$.
 
 \textbf{Shapley targeting outperforms random.} SGM-SAM (Shapley,
 mean 0.631) outperforms Rand+SAM+GM (random targeting, 0.606),
@@ -629,32 +633,38 @@ the substantial test C-index gains on LUSC and STAD.
 \subsection{Statistical Significance}
 
 Table~\ref{tab:significance} reports one-sided Wilcoxon signed-rank
-tests pooled across all 5 cancers ($n\!=\!75$). SGM-SAM significantly
-outperforms both the cosine baseline ($p<0.001$, $d\!=\!0.47$) and
-random targeting ($p<0.001$, $d\!=\!0.44$). The GM contribution
-(SGM-SAM vs.\ Shapley+SAM) reaches significance under a paired
-$t$-test ($p\!=\!0.026$) but is marginal under the Wilcoxon test
-($p\!=\!0.084$). Per-cancer tests ($n\!=\!15$) show SGM-SAM vs.\
-Cosine+GE is significant on BRCA ($p\!=\!0.032$), KIRC
-($p\!=\!0.018$), LUSC ($p\!=\!0.018$), and STAD ($p\!=\!0.047$);
-LUAD does not reach significance ($p\!=\!0.32$), consistent with its
-balanced modality landscape.
+tests on fold-averaged, independent observations: each of the $n\!=\!15$
+data points is the mean test C-index across 5~folds for one
+(cancer, seed) pair. Averaging over folds eliminates the within-seed
+correlation that would inflate significance if all 75~fold-level
+values were treated as independent.
+
+SGM-SAM significantly outperforms both the cosine baseline
+($p<0.001$, $d\!=\!1.31$) and random targeting ($p\!=\!0.005$,
+$d\!=\!0.82$). The GM contribution (SGM-SAM vs.\ Shapley+SAM) is
+marginally significant ($p\!=\!0.032$ Wilcoxon, $p\!=\!0.048$
+$t$-test, $d\!=\!0.46$). Shapley targeting alone
+(Shapley+SAM vs.\ SAM) shows a directional improvement
+($\Delta\!=\!+0.008$) that does not reach significance
+($p\!=\!0.094$). GM without SAM does not improve over the baseline
+($p\!=\!0.195$).
 
 \begin{table}[t]
 \centering
 \caption{Paired statistical tests (one-sided, $H_1$: row $>$ column).
-Pooled across 5 cancers $\times$ 3 seeds $\times$ 5 folds ($n\!=\!75$).
-$p$-values from Wilcoxon signed-rank test; $d$ = Cohen's effect size.}
+Each observation is the fold-averaged test C-index for one
+(cancer, seed) pair ($n\!=\!15$: 5~cancers $\times$ 3~seeds).
+$d$ = Cohen's effect size.}
 \label{tab:significance}
 \begin{tabular}{lrrrr}
 \toprule
-Comparison & $\Delta$ & $d$ & Win\% & $p$ \\
+Comparison & $\Delta$ & $d$ & Win & $p$ (Wilcoxon) \\
 \midrule
-SGM-SAM vs Cosine+GE & +0.025 & 0.47 & 69\% & $<$0.001 \\
-Shapley+SAM vs SAM & +0.008 & 0.12 & 55\% & 0.054 \\
-SGM-SAM vs Shapley+SAM & +0.011 & 0.23 & 57\% & 0.084 \\
-SGM-SAM vs Rand+SAM+GM & +0.025 & 0.44 & 73\% & $<$0.001 \\
-Shapley+GM vs Cosine+GE & +0.006 & 0.09 & 59\% & 0.118 \\
+SGM-SAM vs Cosine+GE & +0.025 & 1.31 & 14/15 & $<$0.001 \\
+Shapley+SAM vs SAM & +0.008 & 0.27 & 11/15 & 0.094 \\
+SGM-SAM vs Shapley+SAM & +0.011 & 0.46 & 12/15 & 0.032 \\
+SGM-SAM vs Rand+SAM+GM & +0.025 & 0.82 & 13/15 & 0.005 \\
+Shapley+GM vs Cosine+GE & +0.006 & 0.23 & 10/15 & 0.195 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -669,7 +679,7 @@ cohorts (5-fold CV, single seed).
 \begin{table}[ht]
 \centering
 \caption{SGM-SAM sensitivity to $\rho$ and $\alpha$ (test C-index).
-Default configuration ($\rho\!=\!0.05$, $\alpha\!=\!1.0$) is
+Default configuration ($\rho\!=\!0.05$, $\alpha\!=\!0.5$) is
 underlined.}
 \label{tab:sensitivity}
 \begin{tabular}{lrrr|rrr}
@@ -679,7 +689,7 @@ $\rho \backslash \alpha$ & 0.25 & 0.5 & 1.0 & 0.25 & 0.5 & 1.0 \\
 \midrule
 0.01 & .644 & .655 & .668 & .705 & .702 & .706 \\
 0.02 & .646 & .656 & .663 & .699 & .703 & .713 \\
-0.05 & .662 & .661 & \underline{.661} & .710 & .709 & \underline{.718} \\
+0.05 & .662 & \underline{.661} & .661 & .710 & \underline{.709} & .718 \\
 0.1  & .650 & .659 & .664 & .714 & .714 & .721 \\
 \bottomrule
 \end{tabular}
@@ -696,31 +706,31 @@ weighting should be fully applied rather than damped.
 
 Fig.~\ref{fig:landscape} shows filter-normalized contour
 plots~\cite{li2018visualizing} for GM, SAM, and SGM-SAM across three
-cancers. The analysis reveals three distinct patterns explaining
+cancers. The analysis reveals three distinct patterns consistent with
 SGM-SAM's cancer-dependent behavior:
 
-\textbf{Pattern 1: Landscape flattening drives gains (KIRC).}
+\textbf{Pattern 1: Landscape flattening correlates with gains (KIRC).}
 GM ($52\times$) and SAM ($55\times$) both exhibit sharp basins that
 SGM-SAM flattens dramatically ($22\times$), consistent with
 the C-index gain on this cohort (0.723 vs.\ 0.705 SAM, +0.018). Here, combining Shapley-guided
 perturbation with gradient modulation reshapes the loss geometry toward
 flatter minima more effectively than either component alone.
 
-\textbf{Pattern 2: Modality rebalancing drives gains (BRCA).}
+\textbf{Pattern 2: Modality rebalancing correlates with gains (BRCA).}
 GM alone produces a moderate landscape ($58\times$), while SAM without
 GM is sharply peaked ($106\times$). SGM-SAM reduces this to
 $82\times$---a partial improvement, but not the full story. Shapley
 trajectories show image dominance ($\phi_{\text{img}}$) declining from
 0.58 to 0.36 (first vs.\ last 20 epochs; Fig.~\ref{fig:landscape},
-bottom row), indicating that the test C-index gain (+0.017) comes
-from gradient modulation rebalancing severe modality imbalance, with
-landscape flattening as a secondary effect.
+bottom row), suggesting that the test C-index gain (+0.017) is associated with
+gradient modulation rebalancing severe modality imbalance, with
+landscape flattening as a secondary correlate.
 
 \textbf{Pattern 3: Balanced data limits gains (LUAD).}
 All three methods produce similar landscapes (GM $39\times$, SAM
 $33\times$, SGM-SAM $39\times$), and modalities are naturally
-balanced. SGM-SAM's improvement is modest, confirming that its benefit
-is scoped to cohorts where either landscape sharpness or modality
+balanced. SGM-SAM's improvement is modest, consistent with the hypothesis that
+its benefit is greatest where either landscape sharpness or modality
 imbalance is pronounced.
 
 \begin{figure}[ht]
@@ -782,7 +792,7 @@ Shapley-gated gradient suppression under Cox loss.
 Evaluation on five TCGA cohorts demonstrates that sharp minima and
 modality imbalance are coupled problems warranting optimizer-level
 intervention, with statistically significant gains on held-out test
-data ($p<0.001$ pooled, Cohen's $d\!=\!0.47$).
+data ($p<0.001$, $n\!=\!15$, Cohen's $d\!=\!1.31$).
 Future work includes adaptive perturbation scaling, end-to-end
 tile-level training, and $n$-modal Shapley
 generalization~\cite{shapley1953}.
