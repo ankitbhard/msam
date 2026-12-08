@@ -506,7 +506,7 @@ repository.\footnote{Code and configurations will be released upon acceptance.}
 \caption{Test C-index comparison. \textbf{Top:} Standard optimizers
 (5-fold CV, seed 42). \textbf{Middle:} SGM-SAM controlled comparison
 (mean $\pm$ std, 3 seeds $\times$ 5 folds).
-\textbf{Bold} = best per cancer overall.}
+\textbf{Bold} = best, \underline{underline} = second-best per cancer.}
 \label{tab:main}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -514,13 +514,13 @@ repository.\footnote{Code and configurations will be released upon acceptance.}
 Method & BRCA & KIRC & LUAD & LUSC & STAD & Mean \\
 \midrule
 \multicolumn{7}{l}{\textit{Standard optimizers (seed 42, 5-fold CV)}} \\
-SGD              & .589 & .699 & .625 & .503 & .548 & .593 \\
-SGD+Momentum     & .637 & .702 & .607 & .577 & .588 & .622 \\
-SGD+Mom+GE       & .623 & .713 & .613 & .573 & .589 & .622 \\
+SGD              & .589 & .699 & \underline{.625} & .503 & .548 & .593 \\
+SGD+Momentum     & .637 & .702 & .607 & \textbf{.577} & .588 & .622 \\
+SGD+Mom+GE       & .623 & \underline{.713} & .613 & \underline{.573} & .589 & .622 \\
 Adadelta         & .623 & .695 & .605 & .539 & .590 & .610 \\
 Adadelta+GE      & .648 & .696 & .616 & .548 & .591 & .620 \\
-Adam             & .634 & .709 & .617 & .554 & .596 & .622 \\
-Adam+GE          & .658 & .695 & .633 & .556 & .549 & .618 \\
+Adam             & .634 & .709 & .617 & .554 & \textbf{.596} & .622 \\
+Adam+GE          & \underline{.658} & .695 & \textbf{.633} & .556 & .549 & .618 \\
 Cosine           & .612 & .708 & .606 & .574 & .591 & .618 \\
 \midrule
 \multicolumn{7}{l}{\textit{SGM-SAM methods (3 seeds $\times$ 5 folds)}} \\
@@ -529,7 +529,7 @@ Cosine+GE
 SAM
   & .657$\pm$.054 & .705$\pm$.040 & .609$\pm$.060 & .540$\pm$.059 & .551$\pm$.076 & .612 \\
 \textbf{SGM-SAM}
-  & \textbf{.670$\pm$.051} & \textbf{.723$\pm$.035} & \textbf{.624$\pm$.063} & .547$\pm$.061 & \textbf{.594$\pm$.048} & \textbf{.631} \\
+  & \textbf{.670$\pm$.051} & \textbf{.723$\pm$.035} & .624$\pm$.063 & .547$\pm$.061 & \underline{.594$\pm$.048} & \textbf{.631} \\
 \midrule
 \multicolumn{7}{l}{\textit{Published reference (different architecture/embeddings/splits)}} \\
 PORPOISE~\cite{chen2022porpoise}
@@ -555,7 +555,7 @@ components.
 
 \begin{table}[t]
 \centering
-\caption{Ablation study (Test C-index, mean across 3 seeds $\times$ 5 folds).
+\caption{Ablation study (Test C-index, mean$\pm$std across 3 seeds $\times$ 5 folds).
 Each row enables or disables one component.
 \textbf{Bold} = best, \underline{underline} = second-best per cancer.}
 \label{tab:ablation}
@@ -565,22 +565,22 @@ Each row enables or disables one component.
 Config & GM & Shapley & SAM & BRCA & KIRC & LUAD & LUSC & STAD & Mean \\
 \midrule
 Cosine+GE & -- & -- & --
-  & .653 & .703 & .613 & .511 & .551 & .606 \\
+  & .653$\pm$.065 & .703$\pm$.043 & .613$\pm$.036 & .511$\pm$.069 & .551$\pm$.077 & .606 \\
 SAM (all params)
   & -- & -- & All
-  & .657 & .705 & .609 & .540 & .551 & .612 \\
+  & .657$\pm$.054 & .705$\pm$.040 & .609$\pm$.060 & .540$\pm$.059 & .551$\pm$.076 & .612 \\
 Shapley+SAM
   & -- & \checkmark & Dom
-  & \textbf{.678} & \underline{.716} & \textbf{.630} & .522 & \underline{.557} & \underline{.621} \\
+  & \textbf{.678$\pm$.060} & \underline{.716$\pm$.032} & \textbf{.630$\pm$.058} & .522$\pm$.073 & \underline{.557$\pm$.085} & \underline{.621} \\
 Shapley+GM
   & \checkmark & \checkmark & --
-  & .653 & .698 & .620 & \underline{.541} & .549 & .612 \\
+  & .653$\pm$.058 & .698$\pm$.040 & .620$\pm$.048 & .541$\pm$.044 & .549$\pm$.052 & .612 \\
 Rand+SAM+GM
   & \checkmark & -- & Rnd
-  & .628 & .698 & .604 & \textbf{.548} & .552 & .606 \\
+  & .628$\pm$.080 & .698$\pm$.037 & .604$\pm$.055 & \textbf{.548$\pm$.064} & .552$\pm$.075 & .606 \\
 \textbf{SGM-SAM}
   & \checkmark & \checkmark & Dom
-  & \underline{.670} & \textbf{.723} & \underline{.624} & .547 & \textbf{.594} & \textbf{.631} \\
+  & \underline{.670$\pm$.051} & \textbf{.723$\pm$.035} & \underline{.624$\pm$.063} & \underline{.547$\pm$.061} & \textbf{.594$\pm$.048} & \textbf{.631} \\
 \bottomrule
 \end{tabular}}
 \end{table}
